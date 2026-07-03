@@ -1,0 +1,39 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: multitenancy-service
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/multitenancy_master
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  sql:
+    init:
+      mode: never
+
+tenant-admin:
+  host: localhost
+  port: 5432
+  username: postgres
+  password: postgres
+
+logging:
+  level:
+    com.multitenancy: DEBUG
+    org.hibernate.SQL: DEBUG
