@@ -37,7 +37,7 @@ Spring Boot project where each tenant has its own PostgreSQL database. The app r
 ```
 hibernate-multitenancy/
 ├── docker/
-│   └── init-db.sh                  # Creates master table + template DB on first Docker start
+│   └── 01-init.sql                 # Creates master table + template DB on first Docker start
 ├── docker-compose.yml              # PostgreSQL 18 container
 ├── pom.xml
 └── src/main/
@@ -317,7 +317,7 @@ Requires headers `X-Tenant-Id: 101` and `Content-Type: application/json`.
 docker compose up -d
 ```
 
-On first start, `docker/init-db.sh` creates `tenant_databases` in master and `notes` in template.
+On first start, `docker/01-init.sql` creates `tenant_databases` in master and `notes` in template.
 
 ```bash
 docker compose ps   # wait until STATUS = healthy
@@ -375,7 +375,7 @@ curl http://localhost:8090/api/notes -H "X-Tenant-Id: 102"
 
 Runs `postgres:18` on port `5432`. No persistent volume by default — data is lost on container recreation.
 
-### `docker/init-db.sh`
+### `docker/01-init.sql`
 
 Runs once on first container start:
 1. `CREATE TABLE tenant_databases` in `multitenancy_master`
