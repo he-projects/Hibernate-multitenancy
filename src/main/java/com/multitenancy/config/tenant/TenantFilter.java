@@ -18,6 +18,10 @@ public class TenantFilter extends OncePerRequestFilter {
 
     public static final String TENANT_HEADER = "X-Tenant-Id";
 
+    /**
+     * Extracts the tenant header, binds it to {@link TenantContext}, and ensures
+     * the context is cleared after the request completes.
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {

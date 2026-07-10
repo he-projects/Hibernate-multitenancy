@@ -8,6 +8,9 @@ import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+/**
+ * Loads tenant database configuration from the master database with caching.
+ */
 @Component
 @RequiredArgsConstructor
 public class TenantConfigService {
@@ -15,6 +18,14 @@ public class TenantConfigService {
     @Qualifier("masterJdbcTemplate")
     private final JdbcTemplate jdbcTemplate;
 
+    /**
+     * Fetches connection metadata for a provisioned tenant by organization ID.
+     * Results are cached in {@code tenantCache} to avoid repeated master lookups.
+     *
+     * @param tenantId organization/tenant identifier
+     * @return tenant database configuration
+     * @throws IllegalStateException if no active tenant record exists
+     */
     @Cacheable(value = "tenantCache", key = "#tenantId")
     public TenantDatabase getTenantByOrganizationId(Long tenantId) {
         try {

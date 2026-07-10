@@ -11,6 +11,9 @@ import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 
+/**
+ * Creates and registers isolated PostgreSQL databases for new tenants.
+ */
 @Service
 @Slf4j
 @RequiredArgsConstructor
@@ -35,6 +38,13 @@ public class TenantProvisioningService {
     @Value("${tenant-admin.password:postgres}")
     private String adminPassword;
 
+    /**
+     * Provisions a new tenant database by cloning the template schema, creating
+     * a dedicated role, granting privileges, and persisting metadata in the master DB.
+     * Skips provisioning when the tenant is already registered as {@code CREATED}.
+     *
+     * @param tenantId unique tenant identifier
+     */
     public void provisionTenant(Long tenantId) {
         String dbName = "tenant_" + tenantId;
         String dbUser = "tenant_user_" + tenantId;
@@ -57,6 +67,11 @@ public class TenantProvisioningService {
         log.info("Tenant {} provisioned successfully", tenantId);
     }
 
+    /**
+     * Clones the {@code tenant_template} database into a new tenant-specific database.
+     *
+     * @param dbName name of the database to create
+     */
     private void createDatabaseFromTemplate(String dbName) {
         masterJdbcTemplate.execute("""
                 SELECT pg_terminate_backend(pid)
@@ -66,18 +81,37 @@ public class TenantProvisioningService {
         masterJdbcTemplate.execute("CREATE DATABASE \"" + dbName + "\" TEMPLATE " + TEMPLATE_DB);
     }
 
+    /**
+     * Creates a PostgreSQL login role for the tenant with the given credentials.
+     *
+     * @param username database role name
+     * @param password login password for the role
+     */
     private void createTenantRole(String username, String password) {
         masterJdbcTemplate.execute(
                 "CREATE ROLE \"" + username + "\" LOGIN PASSWORD '" + password.replace("'", "''") + "'"
         );
     }
 
+    /**
+     * Grants the tenant role full access to its dedicated database.
+     *
+     * @param dbName tenant database name
+     * @param user   tenant database role name
+     */
     private void grantDatabaseAccess(String dbName, String user) {
         masterJdbcTemplate.execute(
                 "GRANT ALL PRIVILEGES ON DATABASE \"" + dbName + "\" TO \"" + user + "\""
         );
     }
 
+    /**
+     * Transfers database and schema ownership to the tenant role and grants
+     * default privileges on tables and sequences.
+     *
+     * @param dbName tenant database name
+     * @param dbUser tenant database role name
+     */
     private void assignOwnership(String dbName, String dbUser) {
         var ds = new DriverManagerDataSource(
                 "jdbc:postgresql://" + adminHost + ":" + adminPort + "/" + dbName,
@@ -94,6 +128,14 @@ public class TenantProvisioningService {
         jdbc.execute("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO \"" + dbUser + "\"");
     }
 
+    /**
+     * Persists tenant connection metadata in the master database for runtime lookup.
+     *
+     * @param dbName     tenant database name
+     * @param dbUser     tenant database role name
+     * @param dbPassword tenant database password
+     * @param tenantId   organization/tenant identifier
+     */
     private void registerTenant(String dbName, String dbUser, String dbPassword, Long tenantId) {
         tenantDatabaseRepository.onMaster(repo -> repo.save(
                 TenantDatabase.builder()

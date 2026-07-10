@@ -21,6 +21,12 @@ public class TenantDataSourceProvider {
     private final TenantConfigService tenantConfigService;
     private final DataSource masterDataSource;
 
+    /**
+     * Initializes the provider with tenant configuration lookup and master datasource access.
+     *
+     * @param tenantConfigService service that loads tenant DB credentials from the master DB
+     * @param masterDataSource    shared datasource for tenant {@code 0}
+     */
     public TenantDataSourceProvider(
             TenantConfigService tenantConfigService,
             DataSource masterDataSource
@@ -38,6 +44,14 @@ public class TenantDataSourceProvider {
                 .build();
     }
 
+    /**
+     * Returns the datasource for the given tenant, creating and caching a HikariCP
+     * pool on first access. Tenant {@code 0} or {@code null} maps to the master database.
+     *
+     * @param tenantId tenant identifier
+     * @return datasource for the requested tenant
+     * @throws IllegalStateException if pool creation fails
+     */
     public DataSource getDataSource(Long tenantId) {
         if (tenantId == null || tenantId == 0L) {
             return masterDataSource;
