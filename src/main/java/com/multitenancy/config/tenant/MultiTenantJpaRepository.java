@@ -25,10 +25,10 @@ public interface MultiTenantJpaRepository<T, ID, R> extends JpaRepository<T, ID>
      */
     default Object onTenant(Long tenantId, Function<R, Object> action) {
         try {
-            TenantContext.setTemp(tenantId);
+            TenantContext.set(tenantId);
             return action.apply((R) this);
         } finally {
-            TenantContext.clearTemp();
+            TenantContext.clear();
         }
     }
 

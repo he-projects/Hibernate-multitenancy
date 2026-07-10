@@ -5,7 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.hibernate.engine.jdbc.connections.spi.MultiTenantConnectionProvider;
 import org.springframework.stereotype.Component;
 
-import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Objects;
@@ -33,7 +32,7 @@ public class MultiTenantConnectionProviderImpl implements MultiTenantConnectionP
 
     /**
      * Acquires a connection for the given tenant, honoring any temporary tenant
-     * override set via {@link TenantContext#setTemp(Long)}.
+     * override set via {@link TenantContext#set(Long)}.
      *
      * @param tenantId Hibernate-resolved tenant identifier
      * @return JDBC connection for the target tenant database
@@ -41,7 +40,7 @@ public class MultiTenantConnectionProviderImpl implements MultiTenantConnectionP
      */
     @Override
     public Connection getConnection(Long tenantId) throws SQLException {
-        Long tempTenantId = TenantContext.getTemp();
+        Long tempTenantId = TenantContext.get();
         if (!Objects.isNull(tempTenantId) && !tempTenantId.equals(tenantId)) {
             log.debug("Overriding tenant {} with temp tenant {}", tenantId, tempTenantId);
             tenantId = tempTenantId;

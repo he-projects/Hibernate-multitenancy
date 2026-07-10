@@ -19,8 +19,8 @@ public class CurrentTenantIdentifierResolverImpl implements CurrentTenantIdentif
      */
     @Override
     public Long resolveCurrentTenantIdentifier() {
-        Long tempTenantId = TenantContext.getTemp();
-        if (!Objects.isNull(tempTenantId)) {
+        Long tempTenantId = TenantContext.get();
+        if (Objects.nonNull(tempTenantId)) {
             return tempTenantId;
         }
         Long tenantId = TenantContext.get();
